@@ -1,104 +1,136 @@
 import java.util.*;
-class Tetris{
+
+class Tetris {
     Tetromino shape;
     int row, col;
     Board board;
-    public Tetris(){
-        shape = new Tetromino('O');
+
+    public Tetris() {
+        shape = new Tetromino('T');
         row = 0;
         col = 4;
         board = new Board();
     }
-    public static void main(String args[]){
+
+    public static void main(String args[]) {
         Tetris game = new Tetris();
-        System.out.println("Tetris starting...");
-        System.out.println("Tetromino name: " + game.shape.name);
         game.board.print_board(game.shape, game.row, game.col);
-        game.moveDown();
-        game.board.print_board(game.shape, game.row, game.col);
-        System.out.println("Placing Tetromino on the board...");
-        if(game.board.canPlace(game.shape, game.row, game.col)){
-            game.board.place_tetromino(game.shape, game.row, game.col);
-        } else {
-            System.out.println("Cannot place Tetromino on the board.");
+        game.moveRight();
+        game.moveRight();
+        game.dropPiece();
+        game.shape = new Tetromino('O');
+        game.row = 0;
+        game.col = 4;
+        game.dropPiece();
+    }
+
+    public void moveDown() {
+        if (board.canPlace(shape, row + 1, col)) {
+            row++;
         }
     }
 
-    public void moveDown(){
-        if(board.canPlace(shape, row+1, col)){
-            row++;
-        } else {
-            System.out.println("Cannot move down.");
+    public void moveLeft() {
+        if (board.canPlace(shape, row, col - 1)) {
+            col--;
         }
     }
+
+    public void moveRight() {
+        if (board.canPlace(shape, row, col + 1)) {
+            col++;
+        }
+    }
+
+    public void rotate() {
+        int n = shape.shape.length;
+        char[][] rotated = new char[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                rotated[j][n - 1 - i] = shape.shape[i][j];
+            }
+        }
+        Tetromino rotatedShape = new Tetromino(shape.name);
+        rotatedShape.shape = rotated;
+        if (board.canPlace(rotatedShape, row, col)) {
+            shape.shape = rotated;
+        }
+    }
+
+    public void dropPiece() {
+        while (board.canPlace(shape, row + 1, col)) {
+            board.print_board(shape, row, col);
+            moveDown();
+        }
+        board.place_tetromino(shape, row, col);
+    }
 }
-class Tetromino{
+
+class Tetromino {
     char name;
-    char [][]shape;
-    public Tetromino(char name){
+    char[][] shape;
+
+    public Tetromino(char name) {
         System.out.println("Tetromino created");
         this.name = name;
-        if(name=='I'){
-            shape= new char[][]{
-                {'I','I','I','I'},
-                {'.','.','.','.'},
-                {'.','.','.','.'},
-                {'.','.','.','.'}
+        if (name == 'I') {
+            shape = new char[][] {
+                    { 'I', 'I', 'I', 'I' },
+                    { '.', '.', '.', '.' },
+                    { '.', '.', '.', '.' },
+                    { '.', '.', '.', '.' }
             };
-        }
-        else if(name=='O'){
-            shape= new char[][]{
-                {'O','O'},
-                {'O','O'}
+        } else if (name == 'O') {
+            shape = new char[][] {
+                    { 'O', 'O' },
+                    { 'O', 'O' }
             };
-        }
-        else if(name=='T'){
-            shape= new char[][]{
-                {'.','T','.'},
-                {'T','T','T'},
-                {'.','.','.'}
+        } else if (name == 'T') {
+            shape = new char[][] {
+                    { '.', 'T', '.' },
+                    { 'T', 'T', 'T' },
+                    { '.', '.', '.' }
             };
-        }
-        else if(name=='S'){
-            shape= new char[][]{
-                {'.','S','S'},
-                {'S','S','.'},
-                {'.','.','.'}
+        } else if (name == 'S') {
+            shape = new char[][] {
+                    { '.', 'S', 'S' },
+                    { 'S', 'S', '.' },
+                    { '.', '.', '.' }
             };
-        }
-        else if(name=='Z'){
-            shape= new char[][]{
-                {'Z','Z','.'},
-                {'.','Z','Z'},
-                {'.','.','.'}
+        } else if (name == 'Z') {
+            shape = new char[][] {
+                    { 'Z', 'Z', '.' },
+                    { '.', 'Z', 'Z' },
+                    { '.', '.', '.' }
             };
-        }
-        else if(name=='J'){
-            shape= new char[][]{
-                {'J','.','.'},
-                {'J','J','J'},
-                {'.','.','.'}
+        } else if (name == 'J') {
+            shape = new char[][] {
+                    { 'J', '.', '.' },
+                    { 'J', 'J', 'J' },
+                    { '.', '.', '.' }
             };
-        }
-        else if(name=='L'){
-            shape= new char[][]{
-                {'.','.','L'},
-                {'L','L','L'},
-                {'.','.','.'}
+        } else if (name == 'L') {
+            shape = new char[][] {
+                    { '.', '.', 'L' },
+                    { 'L', 'L', 'L' },
+                    { '.', '.', '.' }
             };
         }
     }
 }
-class Board{
-    static final int H=20;
-    static final int B=10;
-    char [][]grid= new char[H][B];
-    public Board(){
-       for (char[] row : grid) {
+
+class Board {
+    static final int H = 20;
+    static final int B = 10;
+    char[][] grid = new char[H][B];
+
+    public Board() {
+        for (char[] row : grid) {
             Arrays.fill(row, '.');
-        } 
+        }
     }
-    public void print_board(Tetromino shape, int row, int col){
+
+    public void print_board(Tetromino shape, int row, int col) {
         System.out.println("+ " + "- ".repeat(B) + "+");
 
         for (int i = 0; i < H; i++) {
@@ -129,24 +161,26 @@ class Board{
 
         System.out.println("+ " + "- ".repeat(B) + "+");
     }
-    public void place_tetromino(Tetromino shape, int x, int y){
-        for(int i=0;i<shape.shape.length;i++){
-            for(int j=0;j<shape.shape[i].length;j++){
-                if(shape.shape[i][j]!='.'){
-                    grid[x+i][y+j] = shape.shape[i][j];
+
+    public void place_tetromino(Tetromino shape, int x, int y) {
+        for (int i = 0; i < shape.shape.length; i++) {
+            for (int j = 0; j < shape.shape[i].length; j++) {
+                if (shape.shape[i][j] != '.') {
+                    grid[x + i][y + j] = shape.shape[i][j];
                 }
             }
         }
         print_board(shape, x, y);
     }
-    public boolean canPlace(Tetromino shape, int x, int y){
-        for(int i=0;i<shape.shape.length;i++){
-            for(int j=0;j<shape.shape[i].length;j++){
-                if(shape.shape[i][j]!='.'){
-                    if(x+i >= H || y+j >= B || x+i < 0 || y+j < 0){
+
+    public boolean canPlace(Tetromino shape, int x, int y) {
+        for (int i = 0; i < shape.shape.length; i++) {
+            for (int j = 0; j < shape.shape[i].length; j++) {
+                if (shape.shape[i][j] != '.') {
+                    if (x + i >= H || y + j >= B || x + i < 0 || y + j < 0) {
                         return false;
                     }
-                    if(grid[x+i][y+j] != '.'){
+                    if (grid[x + i][y + j] != '.') {
                         return false;
                     }
                 }
