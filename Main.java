@@ -8,12 +8,14 @@ class Tetris{
         row = 0;
         col = 4;
         board = new Board();
-    }s
+    }
     public static void main(String args[]){
         Tetris game = new Tetris();
         System.out.println("Tetris starting...");
         System.out.println("Tetromino name: " + game.shape.name);
-        game.board.print_board();
+        game.board.print_board(game.shape, game.row, game.col);
+        game.moveDown();
+        game.board.print_board(game.shape, game.row, game.col);
         System.out.println("Placing Tetromino on the board...");
         if(game.board.canPlace(game.shape, game.row, game.col)){
             game.board.place_tetromino(game.shape, game.row, game.col);
@@ -22,10 +24,9 @@ class Tetris{
         }
     }
 
-    public void moveDown(Tetromino shape){
+    public void moveDown(){
         if(board.canPlace(shape, row+1, col)){
             row++;
-            board.place_tetromino(shape, row, col);
         } else {
             System.out.println("Cannot move down.");
         }
@@ -97,15 +98,35 @@ class Board{
             Arrays.fill(row, '.');
         } 
     }
-    public void print_board(){
+    public void print_board(Tetromino shape, int row, int col){
         System.out.println("+ " + "- ".repeat(B) + "+");
+
         for (int i = 0; i < H; i++) {
+
             System.out.print("| ");
+
             for (int j = 0; j < B; j++) {
-                System.out.print(grid[i][j] + " ");
+
+                char toPrint = grid[i][j];
+
+                for (int x = 0; x < shape.shape.length; x++) {
+                    for (int y = 0; y < shape.shape[x].length; y++) {
+
+                        if (shape.shape[x][y] != '.'
+                                && row + x == i
+                                && col + y == j) {
+
+                            toPrint = shape.shape[x][y];
+                        }
+                    }
+                }
+
+                System.out.print(toPrint + " ");
             }
+
             System.out.println("|");
         }
+
         System.out.println("+ " + "- ".repeat(B) + "+");
     }
     public void place_tetromino(Tetromino shape, int x, int y){
@@ -116,7 +137,7 @@ class Board{
                 }
             }
         }
-        print_board();
+        print_board(shape, x, y);
     }
     public boolean canPlace(Tetromino shape, int x, int y){
         for(int i=0;i<shape.shape.length;i++){
