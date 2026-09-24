@@ -188,4 +188,24 @@ class Board {
         }
         return true;
     }
+
+    public boolean isRowFull(int row) {
+        for (int j = 0; j < B; j++) {
+            if (grid[row][j] == '.') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void clearRow(int row) {
+        for (int i = row; i > 0; i--) {
+            for (int j = 0; j < B; j++) {
+                grid[i][j] = grid[i - 1][j];
+            }
+        }
+        for (int j = 0; j < B; j++) {
+            grid[0][j] = '.';
+        }
+    }
 }
