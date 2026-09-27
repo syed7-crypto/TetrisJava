@@ -63,6 +63,7 @@ class Tetris {
             moveDown();
         }
         board.place_tetromino(shape, row, col);
+        board.clearFullRows();
     }
 }
 
@@ -206,6 +207,14 @@ class Board {
         }
         for (int j = 0; j < B; j++) {
             grid[0][j] = '.';
+        }
+    }
+
+    public void clearFullRows() {
+        for (int i = H - 1; i >= 0; i--) {
+            if (isRowFull(i)) {
+                clearRow(i);
+            }
         }
     }
 }
