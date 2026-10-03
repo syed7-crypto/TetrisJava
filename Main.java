@@ -32,26 +32,21 @@ class Tetris {
                 char ch = (char) terminal.reader().read(0);
                 switch (ch) {
                     case 'a':
-                        System.out.println("Left");
                         moveLeft();
                         break;
                     case 'd':
-                        System.out.println("Right");
                         moveRight();
                         break;
                     case 's':
-                        System.out.println("Down");
                         moveDown();
                         break;
                     case 'w':
-                        System.out.println("Rotate");
                         rotate();
                         break;
                     case 'q':
-                        System.out.println("Quit");
                         return;
                     default:
-                        System.out.println("Unknown key: " + ch);
+                        break;
                 }
             }
             long currentTime = System.currentTimeMillis();
@@ -79,8 +74,13 @@ class Tetris {
 
     public void render() {
         terminal.puts(InfoCmp.Capability.clear_screen);
+        String frame = board.boardString(shape, row, col, supportsUnicodeBoxDrawing());
+        terminal.writer().print(frame);
         terminal.flush();
-        board.print_board(shape, row, col);
+    }
+
+    private boolean supportsUnicodeBoxDrawing() {
+        return !"dumb".equalsIgnoreCase(terminal.getType());
     }
 
     public char randomPiece() {
@@ -212,36 +212,39 @@ class Board {
         }
     }
 
-    public void print_board(Tetromino shape, int row, int col) {
-        System.out.println("+ " + "- ".repeat(B) + "+");
+    public String boardString(Tetromino shape, int row, int col, boolean unicodeBorders) {
+        String topLeft = unicodeBorders ? "┌" : "+";
+        String topRight = unicodeBorders ? "┐" : "+";
+        String bottomLeft = unicodeBorders ? "└" : "+";
+        String bottomRight = unicodeBorders ? "┘" : "+";
+        String vertical = unicodeBorders ? "│" : "|";
+        String horizontal = unicodeBorders ? "─" : "-";
+        StringBuilder frame = new StringBuilder();
+
+        frame.append(topLeft).append(horizontal.repeat(B * 2)).append(topRight).append('\n');
 
         for (int i = 0; i < H; i++) {
-
-            System.out.print("| ");
-
+            frame.append(vertical);
             for (int j = 0; j < B; j++) {
-
                 char toPrint = grid[i][j];
-
                 for (int x = 0; x < shape.shape.length; x++) {
                     for (int y = 0; y < shape.shape[x].length; y++) {
-
                         if (shape.shape[x][y] != '.'
                                 && row + x == i
                                 && col + y == j) {
-
                             toPrint = shape.shape[x][y];
                         }
                     }
                 }
-
-                System.out.print(toPrint + " ");
+                frame.append(toPrint).append(' ');
             }
-
-            System.out.println("|");
+            frame.append(vertical).append('\n');
         }
 
-        System.out.println("+ " + "- ".repeat(B) + "+");
+        frame.append(bottomLeft).append(horizontal.repeat(B * 2)).append(bottomRight).append('\n');
+        frame.append("\n");
+        frame.append("W = Rotate    A = Left    S = Down    D = Right    Q = Quit\n");
+        return frame.toString();
     }
 
     public void place_tetromino(Tetromino shape, int x, int y) {
