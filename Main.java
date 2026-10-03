@@ -4,6 +4,7 @@ class Tetris {
     Tetromino shape;
     int row, col;
     Board board;
+    Random random = new Random();
 
     public Tetris() {
         shape = new Tetromino('T');
@@ -14,14 +15,14 @@ class Tetris {
 
     public static void main(String args[]) {
         Tetris game = new Tetris();
-        game.board.print_board(game.shape, game.row, game.col);
-        game.moveRight();
-        game.moveRight();
-        game.dropPiece();
-        game.shape = new Tetromino('O');
-        game.row = 0;
-        game.col = 4;
-        game.dropPiece();
+
+        game.playPiece(game.randomPiece());
+        game.playPiece(game.randomPiece());
+    }
+
+    public char randomPiece() {
+        char[] pieces = { 'I', 'O', 'T', 'S', 'Z', 'J', 'L' };
+        return pieces[random.nextInt(pieces.length)];
     }
 
     public void moveDown() {
@@ -64,6 +65,24 @@ class Tetris {
         }
         board.place_tetromino(shape, row, col);
         board.clearFullRows();
+    }
+
+    public boolean spawnPiece(char type) {
+        shape = new Tetromino(type);
+        row = 0;
+        col = 4;
+
+        return board.canPlace(shape, row, col);
+    }
+
+    public boolean playPiece(char type) {
+        if (!spawnPiece(type)) {
+            System.out.println("GAME OVER!");
+            return false;
+        }
+
+        dropPiece();
+        return true;
     }
 }
 
