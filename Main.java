@@ -1,23 +1,79 @@
 import java.util.*;
+import java.io.IOException;
+import org.jline.terminal.*;
 
 class Tetris {
     Tetromino shape;
     int row, col;
     Board board;
     Random random = new Random();
+    Terminal terminal;
+    long lastTickTime;
 
-    public Tetris() {
+    public Tetris() throws IOException {
         shape = new Tetromino('T');
         row = 0;
         col = 4;
         board = new Board();
+        terminal = TerminalBuilder.builder().build();
+        terminal.enterRawMode();
     }
 
-    public static void main(String args[]) {
+    public static void main(String args[]) throws Exception {
         Tetris game = new Tetris();
+        game.run();
+    }
 
-        game.playPiece(game.randomPiece());
-        game.playPiece(game.randomPiece());
+    public void run() throws Exception {
+        lastTickTime = System.currentTimeMillis();
+        while (true) {
+            if (terminal.reader().ready()) {
+                char ch = (char) terminal.reader().read(0);
+                switch (ch) {
+                    case 'a':
+                        System.out.println("Left");
+                        moveLeft();
+                        break;
+                    case 'd':
+                        System.out.println("Right");
+                        moveRight();
+                        break;
+                    case 's':
+                        System.out.println("Down");
+                        moveDown();
+                        break;
+                    case 'w':
+                        System.out.println("Rotate");
+                        rotate();
+                        break;
+                    case 'q':
+                        System.out.println("Quit");
+                        return;
+                    default:
+                        System.out.println("Unknown key: " + ch);
+                }
+            }
+            long currentTime = System.currentTimeMillis();
+            if (currentTime - lastTickTime >= 1000) {
+                tick();
+                lastTickTime = currentTime;
+            }
+
+        }
+    }
+
+    public void tick() throws Exception {
+
+        if (board.canPlace(shape, row + 1, col)) {
+            row++;
+        } else {
+            board.place_tetromino(shape, row, col);
+            board.clearFullRows();
+            if (!spawnPiece(randomPiece())) {
+                System.out.println("GAME OVER!");
+                System.exit(0);
+            }
+        }
     }
 
     public char randomPiece() {
@@ -91,7 +147,6 @@ class Tetromino {
     char[][] shape;
 
     public Tetromino(char name) {
-        System.out.println("Tetromino created");
         this.name = name;
         if (name == 'I') {
             shape = new char[][] {
