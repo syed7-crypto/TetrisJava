@@ -1,6 +1,7 @@
 import java.util.*;
 import java.io.IOException;
 import org.jline.terminal.*;
+import org.jline.utils.*;
 
 class Tetris {
     Tetromino shape;
@@ -58,7 +59,7 @@ class Tetris {
                 tick();
                 lastTickTime = currentTime;
             }
-
+            render();
         }
     }
 
@@ -74,6 +75,12 @@ class Tetris {
                 System.exit(0);
             }
         }
+    }
+
+    public void render() {
+        terminal.puts(InfoCmp.Capability.clear_screen);
+        terminal.flush();
+        board.print_board(shape, row, col);
     }
 
     public char randomPiece() {
@@ -116,7 +123,7 @@ class Tetris {
 
     public void dropPiece() {
         while (board.canPlace(shape, row + 1, col)) {
-            board.print_board(shape, row, col);
+            render();
             moveDown();
         }
         board.place_tetromino(shape, row, col);
@@ -245,7 +252,6 @@ class Board {
                 }
             }
         }
-        print_board(shape, x, y);
     }
 
     public boolean canPlace(Tetromino shape, int x, int y) {
