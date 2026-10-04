@@ -2,6 +2,8 @@
 
 A terminal-based Tetris implementation built from scratch in Java.
 
+![Java Tetris gameplay demo](assets/tetris-demo.gif)
+
 ## Features
 
 - Classic seven Tetromino pieces
@@ -89,6 +91,8 @@ Clearing one, two, three, or four rows awards 100, 300, 500, or 800 points respe
 TetrisJava/
 ├── Main.java
 ├── JLineTest.java
+├── assets/
+│   └── tetris-demo.gif
 ├── lib/
 │   └── jline-3.30.3.jar
 ├── .gitignore
