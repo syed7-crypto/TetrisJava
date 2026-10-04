@@ -23,6 +23,7 @@ class Tetris {
         col = 4;
         board = new Board();
         terminal = TerminalBuilder.builder().build();
+        // Raw mode lets the game receive individual movement keys without waiting for Enter.
         terminal.enterRawMode();
         Runtime.getRuntime().addShutdownHook(new Thread(this::restoreCursor));
     }
@@ -62,6 +63,7 @@ class Tetris {
                     }
                 }
                 if (!gameOver) {
+                    // Gravity is time-based so movement speed increases predictably with each level.
                     int level = lines / 10 + 1;
                     int gravityInterval = Math.max(100, 1100 - 100 * level);
                     long currentTime = System.currentTimeMillis();
@@ -92,6 +94,7 @@ class Tetris {
             shape = nextShape;
             nextShape = randomPiece();
             if (!spawnPiece(shape)) {
+                // The board remains visible so the game-over screen can show the final state and score.
                 gameOver = true;
             }
         }
@@ -276,6 +279,7 @@ class Tetris {
         char[][] rotated = new char[n][n];
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
+                // A new matrix avoids mutating the active piece until the rotated position is valid.
                 rotated[j][n - 1 - i] = shape.shape[i][j];
             }
         }
@@ -313,6 +317,7 @@ class Tetris {
             return 0;
         }
 
+        // Keep full rows marked while the renderer flashes them before removing their contents.
         render();
         sleepBeforeClearing();
         render();
@@ -525,7 +530,7 @@ class Board {
         for (int i = H - 1; i >= 0; i--) {
             if (isRowFull(i)) {
                 clearRow(i);
-                i++; // Check the same row again after clearing
+                i++; // Clearing shifts the row above down, so it must be checked again.
                 clearedRows++;
             }
         }
