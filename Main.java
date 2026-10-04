@@ -12,9 +12,11 @@ class Tetris {
     long lastTickTime;
     int lines = 0;
     int score = 0;
+    Tetromino nextShape;
 
     public Tetris() throws IOException {
-        shape = new Tetromino('T');
+        shape = new Tetromino(randomPiece());
+        nextShape = new Tetromino(randomPiece());
         row = 0;
         col = 4;
         board = new Board();
@@ -79,7 +81,9 @@ class Tetris {
             int cleared = board.clearFullRows();
             updateScore(cleared);
             lines += cleared;
-            if (!spawnPiece(randomPiece())) {
+            shape = nextShape;
+            nextShape = randomPiece();
+            if (!spawnPiece(shape)) {
                 System.out.println("GAME OVER!");
                 System.exit(0);
             }
@@ -110,11 +114,62 @@ class Tetris {
 
     public void render() {
         terminal.puts(InfoCmp.Capability.cursor_home);
+
         terminal.writer().printf("Score: %-6d  Lines Cleared: %-6d  Level: %-3d%n",
                 score, lines, lines / 10 + 1);
+
         String frame = board.boardString(shape, row, col, supportsUnicodeBoxDrawing());
-        terminal.writer().print(frame);
+
+        String[] boardLines = frame.split("\n", -1);
+        String[] previewLines = nextPreview(supportsUnicodeBoxDrawing());
+
+        for (int i = 0; i < boardLines.length; i++) {
+            terminal.writer().print(boardLines[i]);
+
+            if (i < previewLines.length) {
+                terminal.writer().print("   ");
+                terminal.writer().print(previewLines[i]);
+            }
+
+            terminal.writer().print('\n');
+        }
+
         terminal.flush();
+    }
+
+    private String[] nextPreview(boolean unicodeBorders) {
+        String topLeft = unicodeBorders ? "┌" : "+";
+        String topRight = unicodeBorders ? "┐" : "+";
+        String bottomLeft = unicodeBorders ? "└" : "+";
+        String bottomRight = unicodeBorders ? "┘" : "+";
+        String horizontal = unicodeBorders ? "─" : "-";
+        String vertical = unicodeBorders ? "│" : "|";
+
+        String[] preview = new String[7];
+        preview[0] = "NEXT";
+        preview[1] = topLeft + horizontal.repeat(8) + topRight;
+
+        for (int i = 0; i < 4; i++) {
+            StringBuilder line = new StringBuilder();
+            line.append(vertical);
+
+            for (int j = 0; j < 4; j++) {
+                char cell = '.';
+
+                if (i < nextShape.shape.length
+                        && j < nextShape.shape[i].length) {
+                    cell = nextShape.shape[i][j];
+                }
+
+                line.append(cell == '.' ? ". " : cell + " ");
+            }
+
+            line.append(vertical);
+            preview[i + 2] = line.toString();
+        }
+
+        preview[6] = bottomLeft + horizontal.repeat(8) + bottomRight;
+        return preview;
     }
 
     private void restoreCursor() {
@@ -126,9 +181,9 @@ class Tetris {
         return !"dumb".equalsIgnoreCase(terminal.getType());
     }
 
-    public char randomPiece() {
+    public Tetromino randomPiece() {
         char[] pieces = { 'I', 'O', 'T', 'S', 'Z', 'J', 'L' };
-        return pieces[random.nextInt(pieces.length)];
+        return new Tetromino(pieces[random.nextInt(pieces.length)]);
     }
 
     public void moveDown() {
@@ -173,15 +228,16 @@ class Tetris {
         board.clearFullRows();
     }
 
-    public boolean spawnPiece(char type) {
-        shape = new Tetromino(type);
+    public boolean spawnPiece(Tetromino type) {
+        shape = new Tetromino(type.name);
+        nextShape = new Tetromino(randomPiece());
         row = 0;
         col = 4;
 
         return board.canPlace(shape, row, col);
     }
 
-    public boolean playPiece(char type) {
+    public boolean playPiece(Tetromino type) {
         if (!spawnPiece(type)) {
             System.out.println("GAME OVER!");
             return false;
@@ -195,6 +251,14 @@ class Tetris {
 class Tetromino {
     char name;
     char[][] shape;
+
+    public Tetromino(Tetromino other) {
+        this.name = other.name;
+        this.shape = new char[other.shape.length][];
+        for (int i = 0; i < other.shape.length; i++) {
+            this.shape[i] = Arrays.copyOf(other.shape[i], other.shape[i].length);
+        }
+    }
 
     public Tetromino(char name) {
         this.name = name;
