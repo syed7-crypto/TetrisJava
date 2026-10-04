@@ -14,6 +14,7 @@ class Tetris {
     int score = 0;
     Tetromino nextShape;
     boolean[] clearingRows;
+    boolean gameOver;
 
     public Tetris() throws IOException {
         shape = new Tetromino(randomPiece());
@@ -60,12 +61,14 @@ class Tetris {
                             break;
                     }
                 }
-                int level = lines / 10 + 1;
-                int gravityInterval = Math.max(100, 1100 - 100 * level);
-                long currentTime = System.currentTimeMillis();
-                if (currentTime - lastTickTime >= gravityInterval) {
-                    tick();
-                    lastTickTime = currentTime;
+                if (!gameOver) {
+                    int level = lines / 10 + 1;
+                    int gravityInterval = Math.max(100, 1100 - 100 * level);
+                    long currentTime = System.currentTimeMillis();
+                    if (currentTime - lastTickTime >= gravityInterval) {
+                        tick();
+                        lastTickTime = currentTime;
+                    }
                 }
                 render();
             }
@@ -75,6 +78,10 @@ class Tetris {
     }
 
     public void tick() throws Exception {
+        if (gameOver) {
+            return;
+        }
+
         if (board.canPlace(shape, row + 1, col)) {
             row++;
         } else {
@@ -85,8 +92,7 @@ class Tetris {
             shape = nextShape;
             nextShape = randomPiece();
             if (!spawnPiece(shape)) {
-                System.out.println("GAME OVER!");
-                System.exit(0);
+                gameOver = true;
             }
         }
     }
@@ -116,6 +122,12 @@ class Tetris {
     public void render() {
         terminal.puts(InfoCmp.Capability.cursor_home);
 
+        if (gameOver) {
+            renderGameOver();
+            terminal.flush();
+            return;
+        }
+
         terminal.writer().printf("Score: %-6d  Lines Cleared: %-6d  Level: %-3d%n",
                 score, lines, lines / 10 + 1);
 
@@ -137,6 +149,47 @@ class Tetris {
         }
 
         terminal.flush();
+    }
+
+    private void renderGameOver() {
+        terminal.puts(InfoCmp.Capability.clear_screen);
+
+        boolean unicodeBorders = supportsUnicodeBoxDrawing();
+        String horizontal = unicodeBorders ? "─" : "-";
+        String vertical = unicodeBorders ? "│" : "|";
+        String topLeft = unicodeBorders ? "┌" : "+";
+        String topRight = unicodeBorders ? "┐" : "+";
+        String bottomLeft = unicodeBorders ? "└" : "+";
+        String bottomRight = unicodeBorders ? "┘" : "+";
+        int boxWidth = 31;
+        String border = horizontal.repeat(boxWidth - 2);
+        String[] content = {
+                "GAME OVER",
+                "",
+                String.format("Score: %d", score),
+                String.format("Lines: %d", lines),
+                String.format("Level: %d", lines / 10 + 1),
+                "",
+                "Q = Quit"
+        };
+        int leftPadding = Math.max(0, (terminal.getWidth() - boxWidth) / 2);
+        int topPadding = Math.max(0, (terminal.getHeight() - content.length - 2) / 2);
+        String padding = " ".repeat(leftPadding);
+
+        terminal.writer().print("\n".repeat(topPadding));
+        terminal.writer().println(padding + topLeft + border + topRight);
+        for (String line : content) {
+            int contentPadding = boxWidth - 2 - line.length();
+            int leftContentPadding = contentPadding / 2;
+            int rightContentPadding = contentPadding - leftContentPadding;
+            terminal.writer().println(
+                    padding + vertical
+                            + " ".repeat(leftContentPadding)
+                            + line
+                            + " ".repeat(rightContentPadding)
+                            + vertical);
+        }
+        terminal.writer().println(padding + bottomLeft + border + bottomRight);
     }
 
     private String[] nextPreview(boolean unicodeBorders) {
@@ -189,24 +242,36 @@ class Tetris {
     }
 
     public void moveDown() {
+        if (gameOver) {
+            return;
+        }
         if (board.canPlace(shape, row + 1, col)) {
             row++;
         }
     }
 
     public void moveLeft() {
+        if (gameOver) {
+            return;
+        }
         if (board.canPlace(shape, row, col - 1)) {
             col--;
         }
     }
 
     public void moveRight() {
+        if (gameOver) {
+            return;
+        }
         if (board.canPlace(shape, row, col + 1)) {
             col++;
         }
     }
 
     public void rotate() {
+        if (gameOver) {
+            return;
+        }
         int n = shape.shape.length;
         char[][] rotated = new char[n][n];
         for (int i = 0; i < n; i++) {
@@ -222,6 +287,9 @@ class Tetris {
     }
 
     public void dropPiece() {
+        if (gameOver) {
+            return;
+        }
         while (board.canPlace(shape, row + 1, col)) {
             render();
             moveDown();
@@ -273,8 +341,11 @@ class Tetris {
     }
 
     public boolean playPiece(Tetromino type) {
+        if (gameOver) {
+            return false;
+        }
         if (!spawnPiece(type)) {
-            System.out.println("GAME OVER!");
+            gameOver = true;
             return false;
         }
 
