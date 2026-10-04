@@ -13,6 +13,7 @@ class Tetris {
     int lines = 0;
     int score = 0;
     Tetromino nextShape;
+    boolean[] clearingRows;
 
     public Tetris() throws IOException {
         shape = new Tetromino(randomPiece());
@@ -78,7 +79,7 @@ class Tetris {
             row++;
         } else {
             board.place_tetromino(shape, row, col);
-            int cleared = board.clearFullRows();
+            int cleared = animateAndClearFullRows();
             updateScore(cleared);
             lines += cleared;
             shape = nextShape;
@@ -118,7 +119,8 @@ class Tetris {
         terminal.writer().printf("Score: %-6d  Lines Cleared: %-6d  Level: %-3d%n",
                 score, lines, lines / 10 + 1);
 
-        String frame = board.boardString(shape, row, col, supportsUnicodeBoxDrawing());
+        String frame = board.boardString(
+                shape, row, col, supportsUnicodeBoxDrawing(), clearingRows);
 
         String[] boardLines = frame.split("\n", -1);
         String[] previewLines = nextPreview(supportsUnicodeBoxDrawing());
@@ -225,7 +227,40 @@ class Tetris {
             moveDown();
         }
         board.place_tetromino(shape, row, col);
-        board.clearFullRows();
+        animateAndClearFullRows();
+    }
+
+    private int animateAndClearFullRows() {
+        clearingRows = board.getFullRows();
+        boolean hasRowsToClear = false;
+        for (boolean isFull : clearingRows) {
+            if (isFull) {
+                hasRowsToClear = true;
+                break;
+            }
+        }
+
+        if (!hasRowsToClear) {
+            clearingRows = null;
+            return 0;
+        }
+
+        render();
+        sleepBeforeClearing();
+        render();
+        sleepBeforeClearing();
+
+        int cleared = board.clearFullRows();
+        clearingRows = null;
+        return cleared;
+    }
+
+    private void sleepBeforeClearing() {
+        try {
+            Thread.sleep(100);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public boolean spawnPiece(Tetromino type) {
@@ -320,6 +355,15 @@ class Board {
     }
 
     public String boardString(Tetromino shape, int row, int col, boolean unicodeBorders) {
+        return boardString(shape, row, col, unicodeBorders, null);
+    }
+
+    public String boardString(
+            Tetromino shape,
+            int row,
+            int col,
+            boolean unicodeBorders,
+            boolean[] clearingRows) {
         String topLeft = unicodeBorders ? "┌" : "+";
         String topRight = unicodeBorders ? "┐" : "+";
         String bottomLeft = unicodeBorders ? "└" : "+";
@@ -342,6 +386,11 @@ class Board {
                             toPrint = shape.shape[x][y];
                         }
                     }
+                }
+                if (clearingRows != null
+                        && i < clearingRows.length
+                        && clearingRows[i]) {
+                    toPrint = '#';
                 }
                 frame.append(toPrint).append(' ');
             }
@@ -411,4 +460,14 @@ class Board {
         }
         return clearedRows;
     }
+
+    public boolean[] getFullRows() {
+    boolean[] fullRows = new boolean[H];
+
+    for (int i = 0; i < H; i++) {
+        fullRows[i] = isRowFull(i);
+    }
+
+    return fullRows;
+}
 }
