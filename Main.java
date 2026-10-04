@@ -10,6 +10,8 @@ class Tetris {
     Random random = new Random();
     Terminal terminal;
     long lastTickTime;
+    int lines = 0;
+    int score = 0;
 
     public Tetris() throws IOException {
         shape = new Tetromino('T');
@@ -18,6 +20,7 @@ class Tetris {
         board = new Board();
         terminal = TerminalBuilder.builder().build();
         terminal.enterRawMode();
+        Runtime.getRuntime().addShutdownHook(new Thread(this::restoreCursor));
     }
 
     public static void main(String args[]) throws Exception {
@@ -27,44 +30,55 @@ class Tetris {
 
     public void run() throws Exception {
         lastTickTime = System.currentTimeMillis();
-        while (true) {
-            if (terminal.reader().ready()) {
-                char ch = (char) terminal.reader().read(0);
-                switch (ch) {
-                    case 'a':
-                        moveLeft();
-                        break;
-                    case 'd':
-                        moveRight();
-                        break;
-                    case 's':
-                        moveDown();
-                        break;
-                    case 'w':
-                        rotate();
-                        break;
-                    case 'q':
-                        return;
-                    default:
-                        break;
+        terminal.puts(InfoCmp.Capability.clear_screen);
+        terminal.puts(InfoCmp.Capability.cursor_invisible);
+        terminal.flush();
+
+        try {
+            while (true) {
+                if (terminal.reader().ready()) {
+                    char ch = (char) terminal.reader().read(0);
+                    switch (ch) {
+                        case 'a':
+                            moveLeft();
+                            break;
+                        case 'd':
+                            moveRight();
+                            break;
+                        case 's':
+                            moveDown();
+                            break;
+                        case 'w':
+                            rotate();
+                            break;
+                        case 'q':
+                            return;
+                        default:
+                            break;
+                    }
                 }
+                int level = lines / 10 + 1;
+                int gravityInterval = Math.max(100, 1100 - 100 * level);
+                long currentTime = System.currentTimeMillis();
+                if (currentTime - lastTickTime >= gravityInterval) {
+                    tick();
+                    lastTickTime = currentTime;
+                }
+                render();
             }
-            long currentTime = System.currentTimeMillis();
-            if (currentTime - lastTickTime >= 1000) {
-                tick();
-                lastTickTime = currentTime;
-            }
-            render();
+        } finally {
+            restoreCursor();
         }
     }
 
     public void tick() throws Exception {
-
         if (board.canPlace(shape, row + 1, col)) {
             row++;
         } else {
             board.place_tetromino(shape, row, col);
-            board.clearFullRows();
+            int cleared = board.clearFullRows();
+            updateScore(cleared);
+            lines += cleared;
             if (!spawnPiece(randomPiece())) {
                 System.out.println("GAME OVER!");
                 System.exit(0);
@@ -72,10 +86,39 @@ class Tetris {
         }
     }
 
+    public int updateScore(int clearedRows) {
+        int points = 0;
+        switch (clearedRows) {
+            case 1:
+                points = 100;
+                break;
+            case 2:
+                points = 300;
+                break;
+            case 3:
+                points = 500;
+                break;
+            case 4:
+                points = 800;
+                break;
+            default:
+                break;
+        }
+        score += points;
+        return points;
+    }
+
     public void render() {
-        terminal.puts(InfoCmp.Capability.clear_screen);
+        terminal.puts(InfoCmp.Capability.cursor_home);
+        terminal.writer().printf("Score: %-6d  Lines Cleared: %-6d  Level: %-3d%n",
+                score, lines, lines / 10 + 1);
         String frame = board.boardString(shape, row, col, supportsUnicodeBoxDrawing());
         terminal.writer().print(frame);
+        terminal.flush();
+    }
+
+    private void restoreCursor() {
+        terminal.puts(InfoCmp.Capability.cursor_normal);
         terminal.flush();
     }
 
@@ -293,11 +336,15 @@ class Board {
         }
     }
 
-    public void clearFullRows() {
+    public int clearFullRows() {
+        int clearedRows = 0;
         for (int i = H - 1; i >= 0; i--) {
             if (isRowFull(i)) {
                 clearRow(i);
+                i++; // Check the same row again after clearing
+                clearedRows++;
             }
         }
+        return clearedRows;
     }
 }
